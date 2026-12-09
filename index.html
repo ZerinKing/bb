@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mastermind Codebreaker</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --board-bg: #1e293b;
+      --board-border: rgba(255, 255, 255, 0.1);
+      --surface-elevated: rgba(255, 255, 255, 0.06);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --slot-empty: rgba(15, 23, 42, 0.65);
+      --key-pink: #ec4899;
+      --key-white: #f8fafc;
+      --key-empty: rgba(15, 23, 42, 0.7);
+
+      /* Default 6 Peg Colors */
+      --peg-0: #ef4444; /* Red */
+      --peg-1: #3b82f6; /* Blue */
+      --peg-2: #22c55e; /* Green */
+      --peg-3: #eab308; /* Yellow */
+      --peg-4: #a855f7; /* Purple */
+      --peg-5: #f97316; /* Orange */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      overscroll-behavior-y: contain;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 12px 32px;
+    }
+
+    /* Top Header */
+    header {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--peg-0), var(--peg-4));
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px;
+      padding: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-icon span {
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .btn-icon {
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--board-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn-icon:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Main Board Container */
+    .game-container {
+      width: 100%;
+      max-width: 520px;
+      background: var(--board-bg);
+      border: 1px solid var(--board-border);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* Secret Code Banner */
+    .secret-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-elevated);
+      border: 1px solid var(--board-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+
+    .secret-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .secret-pegs {
+      display: flex;
+      gap: 10px;
+    }
+
+    .secret-slot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--slot-empty);
+      border: 1.5px dashed var(--board-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      transition: all 0.3s ease;
+    }
+
+    .secret-slot.revealed {
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.35), 0 3px 8px rgba(0, 0, 0, 0.25);
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Key Peg Legend */
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      padding: 0 4px 10px;
+      border-bottom: 1px solid var(--board-border);
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-pin {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .mini-pin.pink {
+      background: var(--key-pink);
+      box-shadow: 0 0 6px rgba(236, 72, 153, 0.6);
+    }
+
+    .mini-pin.white {
+      background: var(--key-white);
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .stats-pill {
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--surface-elevated);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+
+    /* Guess Rows */
+    .board-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .guess-row {
+      display: grid;
+      grid-template-columns: 26px 1fr 48px;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .guess-row.active {
+      background: var(--surface-elevated);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2);
+    }
+
+    .guess-row.past {
+      opacity: 0.92;
+    }
+
+    .row-num {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .guess-row.active .row-num {
+      color: var(--accent);
+    }
+
+    .peg-slots {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+    }
+
+    .peg-slot {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--slot-empty);
+      border: 2px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+      cursor: default;
+      position: relative;
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+      user-select: none;
+    }
+
+    .guess-row.active .peg-slot {
+      cursor: pointer;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .guess-row.active .peg-slot:hover {
+      border-color: var(--accent);
+      transform: scale(1.05);
+    }
+
+    .guess-row.active .peg-slot.selected-slot {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35);
+    }
+
+    .peg-slot.filled {
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: inset 0 -4px 7px rgba(0, 0, 0, 0.35), inset 0 3px 5px rgba(255, 255, 255, 0.3), 0 3px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    /* 2x2 Key Peg Matrix */
+    .key-matrix {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 5px;
+      padding: 6px;
+      background: var(--slot-empty);
+      border-radius: 10px;
+      border: 1px solid var(--board-border);
+      justify-self: end;
+    }
+
+    .key-pin {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--key-empty);
+      transition: all 0.25s ease;
+    }
+
+    .key-pin.pink {
+      background: var(--key-pink);
+      box-shadow: 0 0 7px rgba(236, 72, 153, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .key-pin.white {
+      background: var(--key-white);
+      box-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    /* Controls Dock */
+    .controls-dock {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--board-border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .palette-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .palette-peg {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.35), inset 0 3px 6px rgba(255, 255, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .palette-peg:hover {
+      transform: translateY(-2px) scale(1.06);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--board-border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .keyboard-tip {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    /* Drawer & Modal Backdrop */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-header h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .setting-section {
+      margin-bottom: 18px;
+    }
+
+    .setting-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .preset-btn.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .swatch-dots {
+      display: flex;
+      gap: 3px;
+    }
+
+    .swatch-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .custom-pegs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .color-picker-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    input[type="color"] {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    .rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .rules-list li {
+      margin-left: 18px;
+    }
+
+    .end-modal-body {
+      text-align: center;
+    }
+
+    .end-emoji {
+      font-size: 2.8rem;
+      margin-bottom: 8px;
+    }
+
+    .end-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .end-subtitle {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      margin-bottom: 16px;
+    }
+
+    .end-secret {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    /* Mobile Optimization (QR Code / Phone Screens) */
+    @media (max-width: 520px) {
+      body {
+        padding: 10px 8px calc(136px + env(safe-area-inset-bottom));
+      }
+
+      header {
+        margin-bottom: 10px;
+      }
+
+      h1 {
+        font-size: 1.08rem;
+      }
+
+      .subtitle {
+        display: none;
+      }
+
+      .btn-icon {
+        padding: 7px 9px;
+        font-size: 0.78rem;
+      }
+
+      .game-container {
+        padding: 10px;
+        border-radius: 16px;
+      }
+
+      .secret-banner {
+        padding: 8px 10px;
+        margin-bottom: 8px;
+      }
+
+      .secret-slot {
+        width: 30px;
+        height: 30px;
+        font-size: 0.82rem;
+      }
+
+      .legend-bar {
+        font-size: 0.7rem;
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+      }
+
+      .guess-row {
+        grid-template-columns: 20px 1fr 40px;
+        gap: 6px;
+        padding: 5px 7px;
+      }
+
+      .peg-slots {
+        gap: 5px;
+      }
+
+      .peg-slot {
+        width: 36px;
+        height: 36px;
+        font-size: 0.85rem;
+      }
+
+      .key-matrix {
+        width: 38px;
+        height: 38px;
+        gap: 4px;
+        padding: 5px;
+      }
+
+      /* Sticky Bottom Touch Dock on Mobile */
+      .controls-dock {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        margin-top: 0;
+        background: var(--board-bg);
+        border-top: 1px solid var(--board-border);
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+        z-index: 50;
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+        gap: 9px;
+      }
+
+      .palette-row {
+        max-width: 500px;
+        width: 100%;
+        margin: 0 auto;
+        justify-content: space-around;
+      }
+
+      .palette-peg {
+        width: 44px;
+        height: 44px;
+      }
+
+      .action-row {
+        max-width: 500px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      .keyboard-tip {
+        display: none;
+      }
+
+      /* Bottom Sheet Style for Modals on Mobile */
+      .overlay {
+        align-items: flex-end;
+        padding: 0;
+      }
+
+      .modal-card {
+        border-radius: 20px 20px 0 0;
+        max-width: 100%;
+        max-height: 85vh;
+        padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      }
+    }
+
+    @media (max-width: 360px) {
+      .peg-slot {
+        width: 32px;
+        height: 32px;
+      }
+
+      .palette-peg {
+        width: 39px;
+        height: 39px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div>
+        <h1>Mastermind</h1>
+        <div class="subtitle">Crack the 4-peg secret code</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" id="soundBtn" title="Toggle Sound">🔊</button>
+      <button class="btn-icon" id="rulesBtn">Rules</button>
+      <button class="btn-icon" id="customizeBtn">🎨 Customize</button>
+      <button class="btn-icon" id="newGameBtn">New</button>
+    </div>
+  </header>
+
+  <main class="game-container">
+    <!-- Secret Code Banner -->
+    <div class="secret-banner">
+      <span class="secret-label" id="secretLabel">Secret Code</span>
+      <div class="secret-pegs" id="secretPegs">
+        <div class="secret-slot">?</div>
+        <div class="secret-slot">?</div>
+        <div class="secret-slot">?</div>
+        <div class="secret-slot">?</div>
+      </div>
+    </div>
+
+    <!-- Key Peg Legend & Session Stats -->
+    <div class="legend-bar">
+      <div class="legend-items">
+        <span class="legend-item"><i class="mini-pin pink"></i> Exact spot</span>
+        <span class="legend-item"><i class="mini-pin white"></i> Wrong spot</span>
+      </div>
+      <div class="stats-pill" id="statsPill">Wins: 0 / 0</div>
+    </div>
+
+    <!-- 10 Guess Rows -->
+    <div class="board-rows" id="boardRows"></div>
+
+    <!-- Controls Dock -->
+    <div class="controls-dock">
+      <div class="palette-row" id="paletteRow"></div>
+      <div class="action-row">
+        <button class="btn-secondary" id="undoBtn" disabled>⌫ Undo</button>
+        <button class="btn-secondary" id="clearBtn" disabled>Clear</button>
+        <button class="btn-primary" id="submitBtn" disabled>Submit Guess</button>
+      </div>
+      <div class="keyboard-tip">Tip: Tap or drag pegs, or use keys 1–6, Backspace & Enter</div>
+    </div>
+  </main>
+
+  <!-- Customize Modal / Bottom Sheet -->
+  <div class="overlay" id="customizeOverlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Customize Board & Pegs</h2>
+        <button class="close-btn" data-close="customizeOverlay">✕</button>
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-title">Peg Color Palettes</div>
+        <div class="preset-grid" id="pegPresetGrid"></div>
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-title">Custom Individual Peg Colors</div>
+        <div class="custom-pegs-grid" id="customPegPickers"></div>
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-title">Backdrop & Board Themes</div>
+        <div class="preset-grid" id="themePresetGrid"></div>
+        <div class="custom-pegs-grid" style="grid-template-columns: repeat(2, 1fr); margin-top: 8px;">
+          <label class="color-picker-item">
+            <span>Backdrop</span>
+            <input type="color" id="bgColorPicker" value="#0f172a" />
+          </label>
+          <label class="color-picker-item">
+            <span>Board</span>
+            <input type="color" id="boardColorPicker" value="#1e293b" />
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-title">Accessibility & Game Rules</div>
+        <label class="toggle-row">
+          <span>Show Symbols on Pegs (● ▲ ■ ★ ◆ ✚)</span>
+          <input type="checkbox" id="symbolsToggle" />
+        </label>
+        <label class="toggle-row">
+          <span>Show Numbers on Pegs (1–6)</span>
+          <input type="checkbox" id="numbersToggle" />
+        </label>
+        <label class="toggle-row">
+          <span>Allow Duplicate Colors in Code</span>
+          <input type="checkbox" id="duplicatesToggle" checked />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div class="overlay" id="rulesOverlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>How to Play Mastermind</h2>
+        <button class="close-btn" data-close="rulesOverlay">✕</button>
+      </div>
+      <ul class="rules-list">
+        <li><strong>Goal:</strong> Crack the hidden 4-peg secret code in 10 guesses or fewer.</li>
+        <li><strong>Build a Guess:</strong> Tap colors from the dock to fill the 4 slots in the active row, or tap any slot in the active row to target or clear it.</li>
+        <li><strong>Read the Key Pins:</strong> After each guess, up to 4 small pins appear on the right:
+          <br>• <strong style="color:#ec4899;">Pink Pin:</strong> Right color in the exact right position.
+          <br>• <strong style="color:#ffffff;">White Pin:</strong> Right color, but in the wrong position.
+          <br>• <strong>Empty Hole:</strong> Color is not in the secret code.
+        </li>
+        <li><strong>Pin Order:</strong> Key pins are grouped by match type, not by slot position.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Win / Loss Modal -->
+  <div class="overlay" id="endOverlay">
+    <div class="modal-card end-modal-body">
+      <div class="end-emoji" id="endEmoji">🎉</div>
+      <div class="end-title" id="endTitle">Code Cracked!</div>
+      <div class="end-subtitle" id="endSubtitle">You solved it in 4 guesses.</div>
+      <div class="end-secret" id="endSecretPegs"></div>
+      <button class="btn-primary" style="width: 100%; padding: 13px;" id="playAgainBtn">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const PEG_PRESETS = [
+      { name: "Classic Board", colors: ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7", "#f97316"] },
+      { name: "Neon Cyber", colors: ["#ff007f", "#00f0ff", "#39ff14", "#ffe600", "#b829ff", "#ff6b00"] },
+      { name: "Pastel Pop", colors: ["#fda4af", "#93c5fd", "#86efac", "#fde047", "#d8b4fe", "#fdba74"] },
+      { name: "Earthy Minimal", colors: ["#b91c1c", "#1d4ed8", "#15803d", "#ca8a04", "#6d28d9", "#c2410c"] },
+      { name: "Colorblind Safe", colors: ["#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#cc79a7"] }
+    ];
+
+    const THEME_PRESETS = [
+      { name: "Dark Slate", bg: "#0f172a", board: "#1e293b", light: false },
+      { name: "Warm Walnut", bg: "#1c1917", board: "#292524", light: false },
+      { name: "Midnight Indigo", bg: "#090d16", board: "#161b33", light: false },
+      { name: "Clean Light Paper", bg: "#e2e8f0", board: "#ffffff", light: true }
+    ];
+
+    const PEG_SYMBOLS = ["●", "▲", "■", "★", "◆", "✚"];
+    const TOTAL_ROWS = 10;
+    const CODE_LENGTH = 4;
+
+    const state = {
+      pegColors: [...PEG_PRESETS[0].colors],
+      activePegPreset: "Classic Board",
+      bgColor: "#0f172a",
+      boardColor: "#1e293b",
+      isLightTheme: false,
+      showSymbols: false,
+      showNumbers: false,
+      allowDuplicates: true,
+      soundEnabled: true,
+      secretCode: [],
+      guesses: [],
+      currentGuess: [null, null, null, null],
+      selectedSlot: 0,
+      gameOver: false,
+      won: false,
+      wins: 0,
+      gamesPlayed: 0
+    };
+
+    // Web Audio Sound Synthesizer
+    let audioCtx = null;
+    function playTone(freq, duration = 0.08, type = "sine", gainVal = 0.08) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function getPegLabel(colorIdx) {
+      if (colorIdx === null || colorIdx === undefined) return "";
+      if (state.showSymbols && state.showNumbers) return `${colorIdx + 1}${PEG_SYMBOLS[colorIdx]}`;
+      if (state.showSymbols) return PEG_SYMBOLS[colorIdx];
+      if (state.showNumbers) return String(colorIdx + 1);
+      return "";
+    }
+
+    function generateSecretCode() {
+      const pool = [0, 1, 2, 3, 4, 5];
+      const code = [];
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        const randIdx = Math.floor(Math.random() * pool.length);
+        code.push(pool[randIdx]);
+        if (!state.allowDuplicates) {
+          pool.splice(randIdx, 1);
+        }
+      }
+      return code;
+    }
+
+    function evaluateGuess(guess, secret) {
+      let pink = 0;
+      let white = 0;
+      const secretUsed = Array(CODE_LENGTH).fill(false);
+      const guessUsed = Array(CODE_LENGTH).fill(false);
+
+      // Pass 1: Exact position matches (Pink)
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        if (guess[i] === secret[i]) {
+          pink++;
+          secretUsed[i] = true;
+          guessUsed[i] = true;
+        }
+      }
+
+      // Pass 2: Color-only matches in wrong spots (White)
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        if (guessUsed[i]) continue;
+        for (let j = 0; j < CODE_LENGTH; j++) {
+          if (!secretUsed[j] && guess[i] === secret[j]) {
+            white++;
+            secretUsed[j] = true;
+            break;
+          }
+        }
+      }
+      return { pink, white };
+    }
+
+    function initGame() {
+      state.secretCode = generateSecretCode();
+      state.guesses = [];
+      state.currentGuess = [null, null, null, null];
+      state.selectedSlot = 0;
+      state.gameOver = false;
+      state.won = false;
+      document.getElementById("endOverlay").classList.remove("open");
+      renderAll();
+    }
+
+    function applyThemeVariables() {
+      const root = document.documentElement;
+      root.style.setProperty("--bg-color", state.bgColor);
+      root.style.setProperty("--board-bg", state.boardColor);
+      state.pegColors.forEach((hex, idx) => {
+        root.style.setProperty(`--peg-${idx}`, hex);
+      });
+
+      if (state.isLightTheme) {
+        root.style.setProperty("--text-primary", "#0f172a");
+        root.style.setProperty("--text-secondary", "#475569");
+        root.style.setProperty("--board-border", "rgba(15, 23, 42, 0.14)");
+        root.style.setProperty("--surface-elevated", "rgba(15, 23, 42, 0.06)");
+        root.style.setProperty("--slot-empty", "rgba(15, 23, 42, 0.1)");
+        root.style.setProperty("--key-empty", "rgba(15, 23, 42, 0.16)");
+      } else {
+        root.style.setProperty("--text-primary", "#f8fafc");
+        root.style.setProperty("--text-secondary", "#94a3b8");
+        root.style.setProperty("--board-border", "rgba(255, 255, 255, 0.1)");
+        root.style.setProperty("--surface-elevated", "rgba(255, 255, 255, 0.06)");
+        root.style.setProperty("--slot-empty", "rgba(15, 23, 42, 0.65)");
+        root.style.setProperty("--key-empty", "rgba(15, 23, 42, 0.7)");
+      }
+    }
+
+    function selectColor(colorIdx) {
+      if (state.gameOver) return;
+      playTone(320 + colorIdx * 45, 0.07, "triangle");
+      state.currentGuess[state.selectedSlot] = colorIdx;
+
+      // Advance to next empty slot
+      const nextEmpty = state.currentGuess.findIndex((val, idx) => idx > state.selectedSlot && val === null);
+      if (nextEmpty !== -1) {
+        state.selectedSlot = nextEmpty;
+      } else {
+        const anyEmpty = state.currentGuess.findIndex(val => val === null);
+        if (anyEmpty !== -1) {
+          state.selectedSlot = anyEmpty;
+        } else if (state.selectedSlot < CODE_LENGTH - 1) {
+          state.selectedSlot++;
+        }
+      }
+      renderBoard();
+      renderControls();
+    }
+
+    function undoLastPeg() {
+      if (state.gameOver) return;
+      for (let i = CODE_LENGTH - 1; i >= 0; i--) {
+        if (state.currentGuess[i] !== null) {
+          state.currentGuess[i] = null;
+          state.selectedSlot = i;
+          playTone(220, 0.06);
+          renderBoard();
+          renderControls();
+          return;
+        }
+      }
+    }
+
+    function clearCurrentGuess() {
+      if (state.gameOver) return;
+      state.currentGuess = [null, null, null, null];
+      state.selectedSlot = 0;
+      playTone(190, 0.07);
+      renderBoard();
+      renderControls();
+    }
+
+    function submitGuess() {
+      if (state.gameOver || state.currentGuess.includes(null)) return;
+      const guessCopy = [...state.currentGuess];
+      const feedback = evaluateGuess(guessCopy, state.secretCode);
+      state.guesses.push({ pegs: guessCopy, feedback });
+
+      if (feedback.pink === CODE_LENGTH) {
+        state.gameOver = true;
+        state.won = true;
+        state.wins++;
+        state.gamesPlayed++;
+        playTone(523.25, 0.12);
+        setTimeout(() => playTone(659.25, 0.12), 110);
+        setTimeout(() => playTone(783.99, 0.25), 220);
+        renderAll();
+        showEndModal(true);
+        return;
+      }
+
+      if (state.guesses.length >= TOTAL_ROWS) {
+        state.gameOver = true;
+        state.won = false;
+        state.gamesPlayed++;
+        playTone(220, 0.18, "sawtooth");
+        setTimeout(() => playTone(165, 0.3, "sawtooth"), 170);
+        renderAll();
+        showEndModal(false);
+        return;
+      }
+
+      playTone(440, 0.09);
+      state.currentGuess = [null, null, null, null];
+      state.selectedSlot = 0;
+      renderAll();
+    }
+
+    function showEndModal(won) {
+      document.getElementById("endEmoji").textContent = won ? "🏆" : "🔐";
+      document.getElementById("endTitle").textContent = won ? "Code Cracked!" : "Out of Guesses";
+      document.getElementById("endSubtitle").textContent = won
+        ? `You solved the secret code in ${state.guesses.length} ${state.guesses.length === 1 ? "guess" : "guesses"}.`
+        : "The secret code has been revealed below.";
+
+      const secretContainer = document.getElementById("endSecretPegs");
+      secretContainer.innerHTML = "";
+      state.secretCode.forEach(cIdx => {
+        const peg = document.createElement("div");
+        peg.className = "secret-slot revealed";
+        peg.style.backgroundColor = state.pegColors[cIdx];
+        peg.textContent = getPegLabel(cIdx);
+        secretContainer.appendChild(peg);
+      });
+
+      setTimeout(() => {
+        document.getElementById("endOverlay").classList.add("open");
+      }, 320);
+    }
+
+    function renderSecretBanner() {
+      const container = document.getElementById("secretPegs");
+      const label = document.getElementById("secretLabel");
+      label.textContent = state.gameOver ? "Revealed Code" : "Secret Code";
+      container.innerHTML = "";
+
+      for (let i = 0; i < CODE_LENGTH; i++) {
+        const slot = document.createElement("div");
+        if (state.gameOver) {
+          const cIdx = state.secretCode[i];
+          slot.className = "secret-slot revealed";
+          slot.style.backgroundColor = state.pegColors[cIdx];
+          slot.textContent = getPegLabel(cIdx);
+        } else {
+          slot.className = "secret-slot";
+          slot.textContent = "?";
+        }
+        container.appendChild(slot);
+      }
+    }
+
+    function renderBoard() {
+      const board = document.getElementById("boardRows");
+      board.innerHTML = "";
+      const activeRowIdx = state.guesses.length;
+
+      // Render top-down (Row 10 at top, Row 1 at bottom)
+      for (let r = TOTAL_ROWS - 1; r >= 0; r--) {
+        const rowEl = document.createElement("div");
+        const isActive = !state.gameOver && r === activeRowIdx;
+        const isPast = r < activeRowIdx;
+        rowEl.className = `guess-row ${isActive ? "active" : ""} ${isPast ? "past" : ""}`;
+
+        const numEl = document.createElement("div");
+        numEl.className = "row-num";
+        numEl.textContent = r + 1;
+        rowEl.appendChild(numEl);
+
+        const slotsWrap = document.createElement("div");
+        slotsWrap.className = "peg-slots";
+
+        for (let s = 0; s < CODE_LENGTH; s++) {
+          const slotEl = document.createElement("div");
+          slotEl.className = "peg-slot";
+          let pegVal = null;
+
+          if (isPast) {
+            pegVal = state.guesses[r].pegs[s];
+          } else if (isActive) {
+            pegVal = state.currentGuess[s];
+            if (s === state.selectedSlot) slotEl.classList.add("selected-slot");
+
+            slotEl.addEventListener("click", () => {
+              if (state.currentGuess[s] !== null && state.selectedSlot === s) {
+                state.currentGuess[s] = null;
+                playTone(210, 0.05);
+              } else {
+                state.selectedSlot = s;
+                playTone(300, 0.04);
+              }
+              renderBoard();
+              renderControls();
+            });
+
+            slotEl.addEventListener("dragover", e => e.preventDefault());
+            slotEl.addEventListener("drop", e => {
+              e.preventDefault();
+              const droppedColor = parseInt(e.dataTransfer.getData("text/plain"), 10);
+              if (!isNaN(droppedColor)) {
+                state.selectedSlot = s;
+                selectColor(droppedColor);
+              }
+            });
+          }
+
+          if (pegVal !== null && pegVal !== undefined) {
+            slotEl.classList.add("filled");
+            slotEl.style.backgroundColor = state.pegColors[pegVal];
+            slotEl.textContent = getPegLabel(pegVal);
+          }
+          slotsWrap.appendChild(slotEl);
+        }
+        rowEl.appendChild(slotsWrap);
+
+        // Key Peg Matrix
+        const keyMatrix = document.createElement("div");
+        keyMatrix.className = "key-matrix";
+        const pins = [];
+        if (isPast) {
+          const { pink, white } = state.guesses[r].feedback;
+          for (let p = 0; p < pink; p++) pins.push("pink");
+          for (let w = 0; w < white; w++) pins.push("white");
+        }
+        while (pins.length < CODE_LENGTH) pins.push("");
+
+        pins.forEach(pinType => {
+          const pinEl = document.createElement("div");
+          pinEl.className = `key-pin ${pinType}`;
+          keyMatrix.appendChild(pinEl);
+        });
+
+        rowEl.appendChild(keyMatrix);
+        board.appendChild(rowEl);
+      }
+    }
+
+    function renderPalette() {
+      const row = document.getElementById("paletteRow");
+      row.innerHTML = "";
+      state.pegColors.forEach((hex, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "palette-peg";
+        btn.style.backgroundColor = hex;
+        btn.textContent = getPegLabel(idx);
+        btn.draggable = true;
+        btn.setAttribute("aria-label", `Color ${idx + 1}`);
+        btn.addEventListener("click", () => selectColor(idx));
+        btn.addEventListener("dragstart", e => {
+          e.dataTransfer.setData("text/plain", String(idx));
+        });
+        row.appendChild(btn);
+      });
+    }
+
+    function renderControls() {
+      const hasAnyPeg = state.currentGuess.some(v => v !== null);
+      const isComplete = !state.currentGuess.includes(null);
+      document.getElementById("undoBtn").disabled = state.gameOver || !hasAnyPeg;
+      document.getElementById("clearBtn").disabled = state.gameOver || !hasAnyPeg;
+      document.getElementById("submitBtn").disabled = state.gameOver || !isComplete;
+      document.getElementById("statsPill").textContent = `Wins: ${state.wins} / ${state.gamesPlayed}`;
+    }
+
+    function renderCustomizationUI() {
+      // Peg Presets
+      const pegGrid = document.getElementById("pegPresetGrid");
+      pegGrid.innerHTML = "";
+      PEG_PRESETS.forEach(preset => {
+        const btn = document.createElement("button");
+        btn.className = `preset-btn ${state.activePegPreset === preset.name ? "active" : ""}`;
+        const dots = preset.colors.map(c => `<span style="background:${c}"></span>`).join("");
+        btn.innerHTML = `<span>${preset.name}</span><span class="swatch-dots">${dots}</span>`;
+        btn.addEventListener("click", () => {
+          state.pegColors = [...preset.colors];
+          state.activePegPreset = preset.name;
+          applyThemeVariables();
+          renderAll();
+          renderCustomizationUI();
+        });
+        pegGrid.appendChild(btn);
+      });
+
+      // Individual Color Pickers
+      const pickers = document.getElementById("customPegPickers");
+      pickers.innerHTML = "";
+      state.pegColors.forEach((hex, idx) => {
+        const label = document.createElement("label");
+        label.className = "color-picker-item";
+        label.innerHTML = `<span>Peg ${idx + 1}</span>`;
+        const input = document.createElement("input");
+        input.type = "color";
+        input.value = hex;
+        input.addEventListener("input", e => {
+          state.pegColors[idx] = e.target.value;
+          state.activePegPreset = "Custom";
+          applyThemeVariables();
+          renderAll();
+        });
+        label.appendChild(input);
+        pickers.appendChild(label);
+      });
+
+      // Backdrop Theme Presets
+      const themeGrid = document.getElementById("themePresetGrid");
+      themeGrid.innerHTML = "";
+      THEME_PRESETS.forEach(theme => {
+        const btn = document.createElement("button");
+        const isActive = state.bgColor.toLowerCase() === theme.bg.toLowerCase() && state.boardColor.toLowerCase() === theme.board.toLowerCase();
+        btn.className = `preset-btn ${isActive ? "active" : ""}`;
+        btn.innerHTML = `<span>${theme.name}</span><span class="swatch-dots"><span style="background:${theme.bg}"></span><span style="background:${theme.board}"></span></span>`;
+        btn.addEventListener("click", () => {
+          state.bgColor = theme.bg;
+          state.boardColor = theme.board;
+          state.isLightTheme = theme.light;
+          document.getElementById("bgColorPicker").value = theme.bg;
+          document.getElementById("boardColorPicker").value = theme.board;
+          applyThemeVariables();
+          renderCustomizationUI();
+        });
+        themeGrid.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      renderSecretBanner();
+      renderBoard();
+      renderPalette();
+      renderControls();
+    }
+
+    // Event Bindings
+    document.getElementById("undoBtn").addEventListener("click", undoLastPeg);
+    document.getElementById("clearBtn").addEventListener("click", clearCurrentGuess);
+    document.getElementById("submitBtn").addEventListener("click", submitGuess);
+    document.getElementById("newGameBtn").addEventListener("click", initGame);
+    document.getElementById("playAgainBtn").addEventListener("click", initGame);
+
+    document.getElementById("soundBtn").addEventListener("click", e => {
+      state.soundEnabled = !state.soundEnabled;
+      e.currentTarget.textContent = state.soundEnabled ? "🔊" : "🔇";
+    });
+
+    document.getElementById("customizeBtn").addEventListener("click", () => {
+      renderCustomizationUI();
+      document.getElementById("customizeOverlay").classList.add("open");
+    });
+
+    document.getElementById("rulesBtn").addEventListener("click", () => {
+      document.getElementById("rulesOverlay").classList.add("open");
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).classList.remove("open");
+      });
+    });
+
+    document.querySelectorAll(".overlay").forEach(overlay => {
+      overlay.addEventListener("click", e => {
+        if (e.target === overlay) overlay.classList.remove("open");
+      });
+    });
+
+    document.getElementById("bgColorPicker").addEventListener("input", e => {
+      state.bgColor = e.target.value;
+      applyThemeVariables();
+    });
+
+    document.getElementById("boardColorPicker").addEventListener("input", e => {
+      state.boardColor = e.target.value;
+      // Auto-detect light board surface for readable text
+      const hex = e.target.value.replace("#", "");
+      const r = parseInt(hex.substr(0, 2), 16);
+      const g = parseInt(hex.substr(2, 2), 16);
+      const b = parseInt(hex.substr(4, 2), 16);
+      state.isLightTheme = (r * 299 + g * 587 + b * 114) / 1000 > 155;
+      applyThemeVariables();
+    });
+
+    document.getElementById("symbolsToggle").addEventListener("change", e => {
+      state.showSymbols = e.target.checked;
+      renderAll();
+    });
+
+    document.getElementById("numbersToggle").addEventListener("change", e => {
+      state.showNumbers = e.target.checked;
+      renderAll();
+    });
+
+    document.getElementById("duplicatesToggle").addEventListener("change", e => {
+      state.allowDuplicates = e.target.checked;
+      initGame();
+    });
+
+    // Keyboard Support
+    document.addEventListener("keydown", e => {
+      if (document.querySelector(".overlay.open")) {
+        if (e.key === "Escape") {
+          document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open"));
+        }
+        return;
+      }
+      if (e.key >= "1" && e.key <= "6") {
+        selectColor(parseInt(e.key, 10) - 1);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        undoLastPeg();
+      } else if (e.key === "Escape") {
+        clearCurrentGuess();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        submitGuess();
+      } else if (e.key === "ArrowLeft") {
+        state.selectedSlot = (state.selectedSlot + CODE_LENGTH - 1) % CODE_LENGTH;
+        renderBoard();
+      } else if (e.key === "ArrowRight") {
+        state.selectedSlot = (state.selectedSlot + 1) % CODE_LENGTH;
+        renderBoard();
+      }
+    });
+
+    // Boot
+    applyThemeVariables();
+    initGame();
+  </script>
+</body>
+</html>
